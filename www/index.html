@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MARS Brain</title>
+<style>
+  /* Fonts bundled in www/fonts (SIL Open Font License 1.1); nothing loads from the network. */
+  @font-face { font-family: "MB Serif"; src: url("/fonts/libre-baskerville-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; }
+  @font-face { font-family: "MB Sans"; src: url("/fonts/open-sans-light.woff2") format("woff2"); font-style: normal; font-weight: 300; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #legend { position: fixed; left: 16px; top: 16px; font: 300 1.45vh/1.75 "MB Sans", sans-serif; color: #8a8a8a;
+            letter-spacing: 0.02em; pointer-events: none; user-select: none; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #000; }
+  #legend .fade { transition: opacity 1.4s ease; }
+  #legend h1 { margin: 0; font: italic 400 2.5vh/1.2 "MB Serif", serif; color: #A9945E; letter-spacing: 0.01em; }
+  #legend .by { margin: 0 0 0.5vh; font: italic 400 1.6vh/1.4 "MB Serif", serif; color: #A9945E; }
+  #legend .sub { margin: 0.15vh 0 1.3vh; }
+  #legend ul { list-style: none; margin: 0 0 1.1vh; padding: 0; }
+  #legend li { display: flex; align-items: center; gap: 0.9vh; }
+  /* Keys section: same type as the swatch list, a touch dimmer, fades with the rest of the legend body. */
+  #legend-keys { margin-top: -0.4vh; }
+  #legend-keys ul { margin-bottom: 0.6vh; }
+  #legend-keys li { color: #6f6f6f; }
+  #legend svg { width: 1.5vh; height: 1.5vh; flex: none; overflow: visible; }
+  #status { position: fixed; bottom: 16px; right: 16px; font: 300 1.45vh/1.75 "MB Sans", sans-serif; color: #8a8a8a;
+            letter-spacing: 0.02em; pointer-events: none; user-select: none; transition: color 0.6s ease; }
+
+  /* Fast fade so the tour can leave the screen at once when Qwen4 goes busy. */
+  #tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity 0.12s ease; }
+  #tag svg { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; overflow: visible; }
+  #tag span { position: fixed; font: 300 1.45vh/1.3 "MB Sans", sans-serif; color: #8a8a8a; letter-spacing: 0.02em; white-space: nowrap; }
+  #tag span i { font: italic 400 1.6vh "MB Serif", serif; color: #A9945E; }
+
+  #caption { position: fixed; bottom: 3.2vh; left: 50%; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 0.4s ease; text-align: center; white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 8px #000, 0 0 14px #000; }
+  #caption .title { font: italic 400 1.8vh/1.3 "MB Serif", serif; color: #A9945E; letter-spacing: 0.01em; }
+  #caption .detail { font: 300 1.35vh/1.3 "MB Sans", sans-serif; color: #8a8a8a; letter-spacing: 0.02em; margin-top: 0.3vh; }
+
+  /* The W tour's caption (tourcaption.js): big, in the middle, with arrows to what it describes. */
+  #tour { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+  #tour svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #tour path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #tour .glow { stroke: #FFC854; stroke-width: 7; opacity: 0.22; }
+  #tour .line { stroke: #FFE9B8; stroke-width: 1.6; }
+  #tour .box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 54vw; box-sizing: border-box;
+               padding: 2vh 3vw 2.4vh; text-align: center; border-radius: 3vh; background: rgba(4,0,10,0.72); box-shadow: 0 0 5vh 3vh rgba(4,0,10,0.72); }
+  #tour .title { font: italic 400 5vh/1.2 "MB Serif", serif; color: #D9C38A; letter-spacing: 0.01em; }
+  #tour .detail { font: 300 2.3vh/1.45 "MB Sans", sans-serif; color: #E6E0EA; margin-top: 0.8vh; text-wrap: balance; }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="legend">
+  <div class="fade" id="legend-body">
+    <h1>BrainCity</h1>
+    <div class="by">by Edouard Ratiarson</div>
+    <div class="sub">35 billion parameters · about 3 billion awake per token</div>
+    <ul id="items"></ul>
+    <div class="sub">the words on screen are made up, never your chat text</div>
+  </div>
+  <div class="fade" id="legend-keys">
+    <ul>
+      <li>W = walkthrough demo</li>
+      <li>D = debug info (fps, errors, ball counts)</li>
+      <li>[ ] = smaller / bigger balls</li>
+      <li>Esc (hold 2 s) = exit</li>
+    </ul>
+  </div>
+</div>
+<div id="status">resting</div>
+<div id="tag"><svg><line id="tag-line" stroke="#8a8a8a" stroke-width="0.6" /><circle id="tag-dot" r="1.6" fill="#A9945E" /></svg><span id="tag-text"></span></div>
+<div id="caption">
+  <div class="title" id="caption-title"></div>
+  <div class="detail" id="caption-detail"></div>
+</div>
+<div id="debug" style="position:fixed;top:1vh;right:1vh;font:300 1.2vh/1.4 monospace;color:#0f0;background:rgba(0,0,0,0.8);padding:1vh;display:none;pointer-events:none;z-index:9999;"></div>
+<script type="module" src="/brain.js?v=1797355001"></script>
+</body>
+</html>

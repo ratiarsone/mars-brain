@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+
+# Editor / AI assistant rules (local only)
+.clinerules
+.clinerules.bak
+.kilocode/
+
+# Backups and pre-edit snapshots
+*.bak
+*.bak[0-9]*
+*.pre-*
+
+# OS
+.DS_Store
+
+# Git workflow (2026-12-15)
+*.bak-*
+backups/
+logs/
+node_modules/
+
+# Private working files (kept on disk, never public)
+.clinerules*
+.kilocode/
+PROGRESS.md
+IMPLEMENTATION_SUMMARY.md
+docs/PROGRESS.md
+docs/IMPLEMENTATION_SUMMARY.md
+write_j.py
+write_journey.py
+shoot.sh
+tools/shoot.sh
+*.bak*
+*.pyc
+__pycache__/
